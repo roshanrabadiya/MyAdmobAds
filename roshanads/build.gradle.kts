@@ -1,7 +1,16 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.maven.publish)
+}
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(FileInputStream(localPropertiesFile))
 }
 
 android {
@@ -43,4 +52,65 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
     implementation(libs.play.services.ads)
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+
+                groupId = "com.rrr"
+                artifactId = "roshanads"
+                version = "0.0.1-alpha"
+
+                pom {
+                    name.set("Admob Ads")
+                    description.set("An Android library for AdMob integration")
+                    url.set("https://github.com/roshanrabadiya/MyAdmobAds")
+
+                    licenses {
+                        license {
+                            name.set("The Apache License, Version 2.0")
+                            url.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
+                        }
+                    }
+
+                    developers {
+                        developer {
+                            id.set("roshanrabadiya")
+                            name.set("Roshan Rabadiya")
+                            email.set("roshanrabadiya812@gmail.com")
+                        }
+                    }
+
+                    scm {
+                        connection.set("scm:git:git://github.com/roshanrabadiya/MyAdmobAds.git")
+                        developerConnection.set("scm:git:ssh://github.com/roshanrabadiya/MyAdmobAds.git")
+                        url.set("https://github.com/roshanrabadiya/MyAdmobAds")
+                    }
+                }
+            }
+        }
+
+        repositories {
+            maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.pkg.github.com/roshanrabadiya/MyAdmobAds")
+                credentials {
+                    username = localProperties.getProperty("gpr.user") ?: System.getenv("GPR_USER")
+                    password = localProperties.getProperty("gpr.token") ?: System.getenv("GPR_TOKEN")
+                }
+            }
+        }
+    }
+}
+
+tasks.register("testCredentials") {
+    doLast {
+        val user = localProperties.getProperty("gpr.user")
+        val token = localProperties.getProperty("gpr.token")
+        println("User found: ${user != null} - Value: $user")
+        println("Token found: ${token != null} - Length: ${token?.length}")
+    }
 }
