@@ -1,17 +1,20 @@
 package com.rrr.roshanads
 
 import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.view.ViewGroup
+import androidx.viewbinding.ViewBinding
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.rrr.roshanads.appopenad.AppOpenAdManager
 import com.rrr.roshanads.bannerad.BannerAdManager
 import com.rrr.roshanads.interstitialad.InterstitialAdManager
-import kotlin.also
-import kotlin.collections.isNotEmpty
+import com.rrr.roshanads.nativeads.AdLayoutType
+import com.rrr.roshanads.nativeads.NativeAdManger
 
 class AdController {
 
@@ -130,6 +133,34 @@ class AdController {
             onAdDismissed = onAdDismissed,
             adShownTime = adShownTime,
             onAdFailedToShow = onAdFailedToShow
+        )
+    }
+
+    fun initializeAppOpenAd(
+        app: Application,
+        adUnitId: String? = null,
+        showAd: Boolean = true
+    ) {
+        AppOpenAdManager.initialize(app, adUnitId, showAd)
+    }
+
+    fun <VB : ViewBinding> showNativeAd(
+        activity: Activity,
+        adContainer: ViewGroup,
+        layoutType: AdLayoutType<VB>,
+        adUnitId: String,
+        usePreload: Boolean = false,
+        onAdLoaded: () -> Unit = {},
+        onFailed: (LoadAdError) -> Unit = {}
+    ) {
+        NativeAdManger.showNativeAd(
+            activity = activity,
+            adContainer = adContainer,
+            layoutType = layoutType,
+            adUnitId = adUnitId,
+            usePreload = usePreload,
+            onAdLoaded = onAdLoaded,
+            onFailed = onFailed
         )
     }
 

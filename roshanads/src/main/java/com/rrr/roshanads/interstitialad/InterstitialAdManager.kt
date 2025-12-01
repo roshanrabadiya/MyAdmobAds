@@ -1,6 +1,7 @@
 package com.rrr.roshanads.interstitialad
 
 import android.app.Activity
+import android.util.Log
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -36,8 +37,8 @@ object InterstitialAdManager {
 
                 override fun onAdLoaded(interstitialAd: InterstitialAd) {
                     super.onAdLoaded(interstitialAd)
-                    onAdLoaded()
                     preLoadInterstitialAd = interstitialAd
+                    onAdLoaded()
                 }
             }
         )
@@ -67,20 +68,24 @@ object InterstitialAdManager {
 
                     override fun onAdImpression() {
                         super.onAdImpression()
+                        Log.i("TAG", "showInterstitialAd: onAdImpression")
                         onAdImpression()
                     }
 
                     override fun onAdShowedFullScreenContent() {
                         super.onAdShowedFullScreenContent()
+                        Log.i("TAG", "showInterstitialAd: onAdShowedFullScreenContent")
                         preLoadInterstitialAd = null
-                        onAdShowed
+                        onAdShowed()
                     }
 
                     override fun onAdFailedToShowFullScreenContent(error: AdError) {
                         super.onAdFailedToShowFullScreenContent(error)
+                        Log.i("TAG", "showInterstitialAd: onAdFailedToShowFullScreenContent")
                         onAdFailedToShow(error)
                     }
                 }
+            preLoadInterstitialAd?.show(activity)
         } else {
             noAdToShow()
         }

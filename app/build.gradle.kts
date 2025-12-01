@@ -26,6 +26,9 @@ android {
             )
         }
     }
+    buildFeatures {
+        viewBinding = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -48,4 +51,7 @@ dependencies {
 
     implementation(project(":roshanads"))
     implementation(libs.play.services.ads)
+
+    implementation(libs.glide)
+    annotationProcessor(libs.compiler)
 }
