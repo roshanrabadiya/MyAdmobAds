@@ -7,4 +7,12 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="background">#F9F9F9</color>
+    <color name="colorNavDivider">#33989696</color>
+    <color name="colorAdText">#4D9299</color>
+
+    <color name="colorShimmerBase">#E4E4E4</color>
+    <color name="colorShimmerDeep">#f2f2f2</color>
+    <color name="bottomNavBackground">#FFFFFF</color>
 </resources>

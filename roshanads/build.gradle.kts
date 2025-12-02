@@ -37,6 +37,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    buildFeatures {
+        viewBinding = true
+    }
     kotlinOptions {
         jvmTarget = "11"
     }
@@ -52,6 +55,9 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
     implementation(libs.play.services.ads)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.user.messaging.platform)
+
 }
 
 afterEvaluate {
@@ -62,7 +68,7 @@ afterEvaluate {
 
                 groupId = "com.rrr"
                 artifactId = "roshanads"
-                version = "0.0.1-alpha"
+                version = "1.0.0"
 
                 pom {
                     name.set("Admob Ads")
