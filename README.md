@@ -2,7 +2,6 @@
 
 A lightweight and optimized Android library for integrating Google Mobile Ads (AdMob) with easy configuration, preload ads, adaptive layouts, and GDPR/UMP consent handling.
 
----
 
 ## 🚀 Features
 
@@ -13,7 +12,6 @@ A lightweight and optimized Android library for integrating Google Mobile Ads (A
 - Easy integration
 - Kotlin-first clean architecture
 
----
 
 ## 📦 Installation
 
@@ -37,7 +35,6 @@ dependencies {
 }
 ```
 
----
 
 ## 🧩 Initialization
 
@@ -54,7 +51,6 @@ class MyApp : Application() {
 }
 ```
 
----
 
 ## 🛡 GDPR UMP Consent
 
@@ -71,7 +67,6 @@ ConsentManager.requestConsent(
 
 To show consent only on first launch, store a flag in SharedPreferences.
 
----
 
 ## 📱 Banner Ad
 
@@ -96,7 +91,6 @@ AdLoader.loadBanner(
 )
 ```
 
----
 
 ## 🎬 Interstitial Ad
 
@@ -123,7 +117,6 @@ showInterstitialAd(
 )
 ```
 
----
 
 ## 🎨 Native Ad
 
@@ -139,14 +132,12 @@ showNativeAd(
 )
 ```
 
----
 
 ## 🧪 Testing Ads
 
 Use Google test ad unit IDs:
 https://developers.google.com/admob/android/test-ads
 
----
 
 ## 🏷 Release Tags Format Template
 
@@ -184,7 +175,6 @@ Ads Library v1.0.0
 - Recommended to update to latest version
 ```
 
----
 
 ## 📄 Changelog Template
 
@@ -194,10 +184,8 @@ Ads Library v1.0.0
 - Initial release with full AdMob support
 ```
 
----
 
 ## 📜 License
 
 MIT License
 
----
