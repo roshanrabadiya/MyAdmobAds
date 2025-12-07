@@ -8,6 +8,8 @@ import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.rrr.roshanads.Preference
+import java.util.concurrent.TimeUnit
 
 object InterstitialAdManager {
     const val TAG = "InterstitialAds"
@@ -44,6 +46,34 @@ object InterstitialAdManager {
         )
     }
 
+    fun loadInterstitialBackAd(
+        activity: Activity,
+        adUnitId: String,
+        onAdLoaded: () -> Unit = {},
+        onAdFailedToLoad: (error: LoadAdError) -> Unit = {}
+    ) {
+        InterstitialAd.load(
+            activity,
+            adUnitId,
+            adRequest,
+            object : InterstitialAdLoadCallback() {
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    super.onAdFailedToLoad(error)
+                    onAdFailedToLoad(error)
+                    Log.i(TAG,
+                        "${activity::class.java.simpleName}_InterstitialAdFailedToLoad : ${error.message}"
+                    )
+                }
+
+                override fun onAdLoaded(interstitialAd: InterstitialAd) {
+                    super.onAdLoaded(interstitialAd)
+                    onAdLoaded()
+                    Log.i(TAG, "${activity::class.java.simpleName}_InterstitialAdLoaded back")
+                    mInterstitialAd = interstitialAd
+                }
+            })
+    }
+
     fun showInterstitialAd(
         activity: Activity,
         onAdClick: () -> Unit = {},
@@ -51,7 +81,7 @@ object InterstitialAdManager {
         onAdShowed: () -> Unit = {},
         onAdDismissed: () -> Unit = {},
         onAdFailedToShow: (error: AdError) -> Unit = {},
-        noAdToShow: () -> Unit = {}
+        noAdLoaded: () -> Unit = {}
     ) {
         if (preLoadInterstitialAd != null) {
             preLoadInterstitialAd?.fullScreenContentCallback =
@@ -68,52 +98,93 @@ object InterstitialAdManager {
 
                     override fun onAdImpression() {
                         super.onAdImpression()
-                        Log.i("TAG", "showInterstitialAd: onAdImpression")
                         onAdImpression()
                     }
 
                     override fun onAdShowedFullScreenContent() {
                         super.onAdShowedFullScreenContent()
-                        Log.i("TAG", "showInterstitialAd: onAdShowedFullScreenContent")
                         preLoadInterstitialAd = null
                         onAdShowed()
                     }
 
                     override fun onAdFailedToShowFullScreenContent(error: AdError) {
                         super.onAdFailedToShowFullScreenContent(error)
-                        Log.i("TAG", "showInterstitialAd: onAdFailedToShowFullScreenContent")
                         onAdFailedToShow(error)
                     }
                 }
             preLoadInterstitialAd?.show(activity)
         } else {
-            noAdToShow()
+            noAdLoaded()
         }
     }
 
     fun showCappingInterstitialAd(
         activity: Activity,
-        onAdDismissed: () -> Unit,
-        canShowAd: Boolean,
         adUnitId: String,
-        adShownTime: (Long) -> Unit,
+        onAdDismissed: () -> Unit,
         onAdFailedToShow: (error: AdError) -> Unit
     ) {
-        if (canShowAd && preLoadInterstitialAd != null) {
+        val adManager = AdManager(activity)
+        if (adManager.canShowAd() && preLoadInterstitialAd != null) {
             showInterstitialAd(
                 activity = activity,
                 onAdDismissed = onAdDismissed,
                 onAdFailedToShow = onAdFailedToShow
             )
-            adShownTime(System.currentTimeMillis())
+            adManager.recordAdShown()
             loadInterstitialAd(activity = activity, adUnitId = adUnitId)
         } else {
             onAdDismissed()
         }
     }
 
+    fun showInterstitialBackAd(
+        activity: Activity,
+        onAdClick: () -> Unit = {},
+        onAdImpression: () -> Unit = {},
+        onAdShowedFullScreenContent: () -> Unit = {},
+        onAdDismissed: () -> Unit = {},
+        onAdFailedToShow: (error: AdError) -> Unit = {},
+        noAdLoaded: () -> Unit
+    ) {
+        if (mInterstitialAd != null) {
+            mInterstitialAd?.fullScreenContentCallback =
+                object : FullScreenContentCallback() {
+                    override fun onAdClicked() {
+                        super.onAdClicked()
+                        onAdClick()
+                    }
 
-    /*class AdManager(activity: Activity) {
+                    override fun onAdDismissedFullScreenContent() {
+                        super.onAdDismissedFullScreenContent()
+                        onAdDismissed()
+                        mInterstitialAd = null
+                    }
+
+                    override fun onAdImpression() {
+                        super.onAdImpression()
+                        onAdImpression()
+                    }
+
+                    override fun onAdShowedFullScreenContent() {
+                        super.onAdShowedFullScreenContent()
+                        onAdShowedFullScreenContent()
+                    }
+
+                    override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                        super.onAdFailedToShowFullScreenContent(error)
+                        onAdFailedToShow(error)
+                    }
+                }
+
+            mInterstitialAd?.show(activity)
+        } else {
+            noAdLoaded()
+        }
+    }
+
+
+    class AdManager(activity: Activity) {
         private val prefs = Preference(activity)
 
         fun canShowAd(): Boolean {
@@ -131,5 +202,5 @@ object InterstitialAdManager {
         companion object {
             private const val AD_INTERVAL_MINUTES = 2
         }
-    }*/
+    }
 }

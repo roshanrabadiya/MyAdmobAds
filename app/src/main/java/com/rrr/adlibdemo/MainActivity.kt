@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.LoadAdError
@@ -11,6 +12,8 @@ import com.rrr.adlibdemo.status.myadmobads.R
 import com.rrr.roshanads.ConsentManager
 
 class MainActivity : AppCompatActivity() {
+
+    private var preLoadNative = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,7 +54,27 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnNativeAd).setOnClickListener {
             startActivity(
-                Intent(this@MainActivity, ThirdActivity::class.java)
+                Intent(this@MainActivity, ThirdActivity::class.java).apply {
+                    putExtra("preloadNative", preLoadNative)
+                }
+            )
+        }
+
+        findViewById<Button>(R.id.btnPreLoadNative).setOnClickListener {
+            Utils.adController.loadNativeAd(
+                activity = this@MainActivity,
+                adUnitId = "ca-app-pub-3940256099942544/2247696110",
+                usePreload = true,
+                onLoaded = {
+                    Log.i("TAG", "NativeAd onAdLoaded")
+                    preLoadNative = true
+                    Toast.makeText(this@MainActivity, "Native Ad Loaded", Toast.LENGTH_SHORT).show()
+                },
+                onFailed = {
+                    Log.i("TAG", "NativeAd onFailed")
+                    preLoadNative = false
+                    Toast.makeText(this@MainActivity, "Native Ad Fail Loaded", Toast.LENGTH_SHORT).show()
+                }
             )
         }
     }

@@ -28,7 +28,7 @@ class SecondActivity : AppCompatActivity() {
             onAdFailedToShow = {
                 Log.i("TAG", "showInterstitialAd: onAdFailedToShow")
             },
-            noAdToShow = {
+            noAdLoaded = {
                 Log.i("TAG", "showInterstitialAd: noAdToShow")
             }
         )

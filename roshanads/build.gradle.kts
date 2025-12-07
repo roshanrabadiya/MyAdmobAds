@@ -40,6 +40,11 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    defaultConfig {
+        multiDexEnabled = true
+    }
+
     kotlinOptions {
         jvmTarget = "11"
     }
@@ -57,6 +62,7 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.user.messaging.platform)
+    implementation(libs.androidx.multidex)
 
 }
 
@@ -68,7 +74,7 @@ afterEvaluate {
 
                 groupId = "com.rrr"
                 artifactId = "roshanads"
-                version = "1.0.0"
+                version = "1.0.1"
 
                 pom {
                     name.set("Admob Ads")
