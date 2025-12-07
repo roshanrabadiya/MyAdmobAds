@@ -139,6 +139,8 @@ loadNativeAd(
 )
 ```
 
+To show Native Ad
+
 ```kotlin
 showNativeAd(
     activity = this,
