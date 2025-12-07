@@ -1,7 +1,7 @@
 # Google Ads Library
 
-A lightweight and optimized Android library for integrating Google Mobile Ads (AdMob) with easy configuration, preload ads, adaptive layouts, and GDPR/UMP consent handling.
-
+A lightweight and optimized Android library for integrating Google Mobile Ads (AdMob) with easy
+configuration, preload ads, adaptive layouts, and GDPR/UMP consent handling.
 
 ## 🚀 Features
 
@@ -11,7 +11,6 @@ A lightweight and optimized Android library for integrating Google Mobile Ads (A
 - Customizable layouts
 - Easy integration
 - Kotlin-first clean architecture
-
 
 ## 📦 Installation
 
@@ -35,7 +34,6 @@ dependencies {
 }
 ```
 
-
 ## 🧩 Initialization
 
 Add this inside `Application` class:
@@ -51,7 +49,6 @@ class MyApp : Application() {
 }
 ```
 
-
 ## 🛡 GDPR UMP Consent
 
 ### Load Consent Form
@@ -66,7 +63,6 @@ ConsentManager.requestConsent(
 ```
 
 To show consent only on first launch, store a flag in SharedPreferences.
-
 
 ## 📱 Banner Ad
 
@@ -85,21 +81,22 @@ AdLoader.loadBanner(
         }
 
         override fun onAdLoaded() {
-           super.onAdLoaded()
+            super.onAdLoaded()
         }
     }
 )
 ```
 
-
 ## 🎬 Interstitial Ad
+
+To load Interstitial Ad
 
 ```kotlin
 loadInterstitialAd(
     activity = this,
     adUnitId = "ca-app-pub-xxx/yyy",
     onAdLoaded = {},
-    onAdFailedToLoad = {}
+    onAdFailedToLoad = { e -> }
 )
 ```
 
@@ -112,13 +109,35 @@ showInterstitialAd(
     onAdImpression = {},
     onAdShowed = {},
     onAdDismissed = {},
-    onAdFailedToShow = {},
-    noAdToShow = {}
+    onAdFailedToShow = { e -> },
+    noAdLoaded = {}
 )
 ```
 
+To show Interstitial Capping Ad
+
+```kotlin
+showCappingInterstitialAd(
+    activity = this,
+    adUnitId = "ca-app-pub-xxx/yyy",
+    onAdDismissed = { },
+    onAdFailedToShow = { e -> }
+)
+```
 
 ## 🎨 Native Ad
+
+To load preload Native Ad
+
+```kotlin
+loadNativeAd(
+    activity = this,
+    adUnitId = "ca-app-pub-xxx/yyy",
+    usePreload = true,
+    onLoaded = { },
+    onFailed = { e -> }
+)
+```
 
 ```kotlin
 showNativeAd(
@@ -126,64 +145,47 @@ showNativeAd(
     adContainer = adContainerView,
     layoutType = yourCustomNativeAdLayout,
     adUnitId = "ca-app-pub-xxx/yyy",
-    usePreload = false,
+    usePreload = false, // if you want show preloaded then pass "true"
     onAdLoaded = {},
-    onFailed = {},
+    onFailed = { e -> },
 )
 ```
-
 
 ## 🧪 Testing Ads
 
 Use Google test ad unit IDs:
 https://developers.google.com/admob/android/test-ads
 
+## 📝 Release Notes
 
-## 🏷 Release Tags Format Template
-
-Use the following format for releasing new versions.
-
-### 🔖 Tag Name
+Version 1.0.0 - December 2, 2025
 
 ```
-v1.0.0
+1.0.0
 ```
 
-### 📝 Release Title
-
-```
-Ads Library v1.0.0
-```
-
-### 📄 Release Notes Template
-
-```
 ## 🚀 New Features
+
+```
 - Added Banner Ads
 - Added Interstitial Ads
 - Added Native Ads support
 - Add App open Ads support
-
-## 🔧 Improvements
-- Faster ad loading
-- Optimized preload performance
-
-## 🐞 Bug Fixes
-
-
-## 📝 Notes
-- Recommended to update to latest version
 ```
 
-
-## 📄 Changelog Template
+Version 1.0.1 (Latest) - December 7, 2025
 
 ```
-## [1.0.0] - 2025-01-01
-### Added
-- Initial release with full AdMob support
+1.0.1
 ```
 
+## 🚀 New Features
+
+```
+- Add Interstitial Capping Ad
+- Add Preload Interstitial Ad
+- Pre load Native Ad
+```
 
 ## 📜 License
 

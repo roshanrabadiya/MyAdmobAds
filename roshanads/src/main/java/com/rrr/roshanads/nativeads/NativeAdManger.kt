@@ -54,7 +54,7 @@ object NativeAdManger {
         )
     }
 
-    private fun loadNative(
+    fun loadNative(
         activity: Activity,
         adUnitId: String,
         usePreload: Boolean,

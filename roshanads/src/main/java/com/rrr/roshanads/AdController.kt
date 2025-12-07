@@ -10,6 +10,7 @@ import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.google.android.gms.ads.nativead.NativeAd
 import com.rrr.roshanads.appopenad.AppOpenAdManager
 import com.rrr.roshanads.bannerad.BannerAdManager
 import com.rrr.roshanads.interstitialad.InterstitialAdManager
@@ -97,6 +98,20 @@ class AdController {
         )
     }
 
+    fun loadInterstitialBackAd(
+        activity: Activity,
+        adUnitId: String,
+        onAdLoaded: () -> Unit = {},
+        onAdFailedToLoad: (error: LoadAdError) -> Unit = {}
+    ) {
+        InterstitialAdManager.loadInterstitialBackAd(
+            activity = activity,
+            adUnitId = adUnitId,
+            onAdLoaded = onAdLoaded,
+            onAdFailedToLoad = onAdFailedToLoad
+        )
+    }
+
 
     fun showInterstitialAd(
         activity: Activity,
@@ -105,7 +120,7 @@ class AdController {
         onAdShowed: () -> Unit = {},
         onAdDismissed: () -> Unit = {},
         onAdFailedToShow: (error: AdError) -> Unit = {},
-        noAdToShow: () -> Unit = {}
+        noAdLoaded: () -> Unit = {}
     ) {
         InterstitialAdManager.showInterstitialAd(
             activity = activity,
@@ -114,25 +129,41 @@ class AdController {
             onAdShowed = onAdShowed,
             onAdDismissed = onAdDismissed,
             onAdFailedToShow = onAdFailedToShow,
-            noAdToShow = noAdToShow
+            noAdLoaded = noAdLoaded
         )
     }
 
     fun showCappingInterstitialAd(
         activity: Activity,
-        canShowAd: Boolean,
         adUnitId: String,
         onAdDismissed: () -> Unit,
-        adShownTime: (Long) -> Unit,
         onAdFailedToShow: (error: AdError) -> Unit
     ) {
         InterstitialAdManager.showCappingInterstitialAd(
             activity = activity,
-            canShowAd = canShowAd,
             adUnitId = adUnitId,
             onAdDismissed = onAdDismissed,
-            adShownTime = adShownTime,
             onAdFailedToShow = onAdFailedToShow
+        )
+    }
+
+    fun showInterstitialBackAd(
+        activity: Activity,
+        onAdClick: () -> Unit = {},
+        onAdImpression: () -> Unit = {},
+        onAdShowedFullScreenContent: () -> Unit = {},
+        onAdDismissed: () -> Unit = {},
+        onAdFailedToShow: (error: AdError) -> Unit = {},
+        noAdLoaded: () -> Unit
+    ) {
+        InterstitialAdManager.showInterstitialBackAd(
+            activity = activity,
+            onAdClick = onAdClick,
+            onAdImpression = onAdImpression,
+            onAdShowedFullScreenContent = onAdShowedFullScreenContent,
+            onAdDismissed = onAdDismissed,
+            onAdFailedToShow = onAdFailedToShow,
+            noAdLoaded = noAdLoaded
         )
     }
 
@@ -160,6 +191,22 @@ class AdController {
             adUnitId = adUnitId,
             usePreload = usePreload,
             onAdLoaded = onAdLoaded,
+            onFailed = onFailed
+        )
+    }
+
+    fun loadNativeAd(
+        activity: Activity,
+        adUnitId: String,
+        usePreload: Boolean,
+        onLoaded: (NativeAd) -> Unit,
+        onFailed: (LoadAdError) -> Unit
+    ) {
+        NativeAdManger.loadNative(
+            activity = activity,
+            adUnitId = adUnitId,
+            usePreload = usePreload,
+            onLoaded = onLoaded,
             onFailed = onFailed
         )
     }
