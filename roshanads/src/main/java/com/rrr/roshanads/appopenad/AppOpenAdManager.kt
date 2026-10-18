@@ -7,9 +7,15 @@ import android.os.Bundle
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.appopen.AppOpenAd
+import com.rrr.roshanads.AdEventType
+import com.rrr.roshanads.AdFormat
+import com.rrr.roshanads.FullScreenAdGate
+import com.rrr.roshanads.trackAd
 import java.util.Date
 
 class AppOpenAdManager(
@@ -28,48 +34,90 @@ class AppOpenAdManager(
     }
 
     private fun showAdIfAvailable() {
-        if (showAd) {
-            if (!isShowingAd && isAvailable()) {
-                val fullScreenContentCallback = object : FullScreenContentCallback() {
-                    override fun onAdDismissedFullScreenContent() {
-                        super.onAdDismissedFullScreenContent()
-                        appOpenAd = null
-                        isShowingAd = false
-                        fetchAd()
-                    }
+        if (!showAd || isShowingAd || !isAvailable()) return
+        val ad = appOpenAd ?: return
+        val activity = currentActivity ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
+        if (!FullScreenAdGate.tryAcquire(ad)) return
 
-                    override fun onAdShowedFullScreenContent() {
-                        super.onAdShowedFullScreenContent()
-                        isShowingAd = true
-                    }
-                }
-                appOpenAd?.apply {
-                    setFullScreenContentCallback(fullScreenContentCallback)
-                    currentActivity?.let {
-                        show(it)
-                    }
-                }
+        isShowingAd = true
+        val unitId = getAdId()
+        ad.setFullScreenContentCallback(object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                trackAd(AdFormat.APP_OPEN, AdEventType.DISMISSED, unitId, placement)
+                finishShowing(ad)
+                fetchAd()
             }
+
+            override fun onAdShowedFullScreenContent() {
+                trackAd(AdFormat.APP_OPEN, AdEventType.SHOWN, unitId, placement)
+            }
+
+            override fun onAdImpression() {
+                trackAd(AdFormat.APP_OPEN, AdEventType.IMPRESSION, unitId, placement)
+            }
+
+            override fun onAdClicked() {
+                trackAd(AdFormat.APP_OPEN, AdEventType.CLICKED, unitId, placement)
+            }
+
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                trackAd(
+                    format = AdFormat.APP_OPEN,
+                    type = AdEventType.FAILED_TO_SHOW,
+                    adUnitId = unitId,
+                    placement = placement,
+                    errorCode = adError.code,
+                    errorMessage = adError.message
+                )
+                finishShowing(ad)
+                fetchAd()
+            }
+        })
+        try {
+            ad.show(activity)
+        } catch (_: RuntimeException) {
+            finishShowing(ad)
+            fetchAd()
         }
     }
 
-    private fun fetchAd() {
-        if (isAvailable()) {
-            return
-        }
+    private fun finishShowing(ad: AppOpenAd) {
+        if (appOpenAd === ad) appOpenAd = null
+        isShowingAd = false
+        FullScreenAdGate.release(ad)
+    }
 
+    private fun fetchAd() {
+        if (isAvailable()) return
+
+        val unitId = getAdId()
         loadCallback = object : AppOpenAd.AppOpenAdLoadCallback() {
             override fun onAdLoaded(ad: AppOpenAd) {
-                super.onAdLoaded(ad)
                 appOpenAd = ad
                 loadTime = Date().time
+                trackAd(AdFormat.APP_OPEN, AdEventType.LOADED, unitId, placement)
             }
 
+            override fun onAdFailedToLoad(loadAdError: LoadAdError) {
+                appOpenAd = null
+                trackAd(
+                    format = AdFormat.APP_OPEN,
+                    type = AdEventType.FAILED_TO_LOAD,
+                    adUnitId = unitId,
+                    placement = placement,
+                    errorCode = loadAdError.code,
+                    errorMessage = loadAdError.message
+                )
+            }
         }
 
-        val request = getAdRequest()
+        trackAd(AdFormat.APP_OPEN, AdEventType.REQUESTED, unitId, placement)
         AppOpenAd.load(
-            app, getAdId(), request, loadCallback as AppOpenAd.AppOpenAdLoadCallback
+            app,
+            unitId,
+            getAdRequest(),
+            loadCallback as AppOpenAd.AppOpenAdLoadCallback
         )
     }
 
@@ -125,6 +173,7 @@ class AppOpenAdManager(
 
     companion object {
         private var adUnitId: String? = null
+        private var placement: String? = null
         @SuppressLint("StaticFieldLeak")
         @Volatile
         private var instance: AppOpenAdManager? = null
@@ -136,9 +185,11 @@ class AppOpenAdManager(
         fun initialize(
             app: Application,
             adUnitId: String? = null,
-            showAd: Boolean = true
+            showAd: Boolean = true,
+            placement: String? = null
         ): AppOpenAdManager {
             this.adUnitId = adUnitId
+            this.placement = placement
             if (instance == null) {
                 instance = AppOpenAdManager(app, showAd)
             }

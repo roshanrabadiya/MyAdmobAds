@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 rootProject.name = "MyAdmobAds"
 include(":app")
 include(":roshanads")
+include(":roshanads-compose")

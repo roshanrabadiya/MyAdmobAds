@@ -24,6 +24,10 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
+    publishing {
+        singleVariant("release") {}
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -74,7 +78,7 @@ afterEvaluate {
 
                 groupId = "com.rrr"
                 artifactId = "roshanads"
-                version = "1.0.1"
+                version = "1.1.0"
 
                 pom {
                     name.set("Admob Ads")

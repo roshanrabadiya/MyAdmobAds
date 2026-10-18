@@ -1,45 +1,52 @@
 package com.rrr.roshanads
 
 import android.app.Activity
+import android.util.Log
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 
 object ConsentManager {
+
+    private const val TAG = "ConsentManager"
+
+    /**
+     * Requests the latest UMP consent status and shows the form when required.
+     *
+     * [debugGeography] and [testDeviceHashedIds] are for debug builds only.
+     * Leave them unset in release so real users are not forced into the EEA flow.
+     */
     fun checkAndRequestConsent(
         activity: Activity,
-        onReady: () -> Unit
+        onReady: () -> Unit,
+        testDeviceHashedIds: List<String> = emptyList(),
+        debugGeography: Int? = null
     ) {
-        val debugSettings = getDebugSettings(activity)
-        val params = ConsentRequestParameters.Builder().setConsentDebugSettings(debugSettings).build()
-        val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+        val paramsBuilder = ConsentRequestParameters.Builder()
+        if (debugGeography != null || testDeviceHashedIds.isNotEmpty()) {
+            val debugSettings = ConsentDebugSettings.Builder(activity).apply {
+                debugGeography?.let(::setDebugGeography)
+                testDeviceHashedIds.forEach(::addTestDeviceHashedId)
+            }.build()
+            paramsBuilder.setConsentDebugSettings(debugSettings)
+        }
 
-        // Step 1: Request latest consent status
+        val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+        Log.i(TAG, "Requesting consent info")
         consentInfo.requestConsentInfoUpdate(
             activity,
-            params,
+            paramsBuilder.build(),
             {
-
                 when (consentInfo.consentStatus) {
-
                     ConsentInformation.ConsentStatus.REQUIRED -> {
-                        // Must show form
                         loadAndShowForm(activity, onReady)
                     }
 
-                    ConsentInformation.ConsentStatus.OBTAINED -> {
-                        // User already gave consent → load ads directly
-                        onReady()
-                    }
-
-                    ConsentInformation.ConsentStatus.NOT_REQUIRED -> {
-                        // Not an EEA region → load ads directly
-                        onReady()
-                    }
+                    ConsentInformation.ConsentStatus.OBTAINED,
+                    ConsentInformation.ConsentStatus.NOT_REQUIRED -> onReady()
 
                     else -> {
-                        // UNKNOWN → still try to show form if available
                         if (consentInfo.isConsentFormAvailable) {
                             loadAndShowForm(activity, onReady)
                         } else {
@@ -48,12 +55,19 @@ object ConsentManager {
                     }
                 }
             },
-            {
-                // Failed to fetch consent → still allow ads
+            { error ->
+                Log.w(TAG, "Consent info update failed: ${error.message}")
                 onReady()
             }
         )
     }
+
+    fun requestConsent(
+        activity: Activity,
+        onReady: () -> Unit,
+        testDeviceHashedIds: List<String> = emptyList(),
+        debugGeography: Int? = null
+    ) = checkAndRequestConsent(activity, onReady, testDeviceHashedIds, debugGeography)
 
     private fun loadAndShowForm(
         activity: Activity,
@@ -62,20 +76,14 @@ object ConsentManager {
         UserMessagingPlatform.loadConsentForm(
             activity,
             { form ->
-                form.show(activity) { _ ->
+                form.show(activity) {
                     onComplete()
                 }
             },
-            {
+            { error ->
+                Log.w(TAG, "Consent form failed: ${error.message}")
                 onComplete()
             }
         )
-    }
-
-    private fun getDebugSettings(activity: Activity): ConsentDebugSettings {
-        return ConsentDebugSettings.Builder(activity)
-            .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA) // Force EU region
-            .addTestDeviceHashedId("7E167F7823D5C2F0157D2709D3B9E321")
-            .build()
     }
 }
