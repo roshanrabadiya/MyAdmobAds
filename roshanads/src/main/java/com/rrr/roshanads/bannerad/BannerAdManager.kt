@@ -9,68 +9,130 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
+import com.rrr.roshanads.AdEventType
+import com.rrr.roshanads.AdFormat
+import com.rrr.roshanads.trackAd
+import java.util.Collections
+import java.util.WeakHashMap
 
 object BannerAdManager {
 
     const val TAG = "BannerAds"
-    private var testAdIdBanner = "ca-app-pub-3940256099942544/9214589741"
+    private const val TEST_AD_ID_BANNER = "ca-app-pub-3940256099942544/9214589741"
+
+    private val liveAds = Collections.synchronizedMap(WeakHashMap<ViewGroup, AdView>())
 
     fun showBannerAd(
         activity: Activity,
         adContainer: ViewGroup,
         adUnitId: String? = null,
-        adListener: AdListener
+        adListener: AdListener,
+        placement: String? = null
     ) {
-        val adView = AdView(activity)
-        adView.setAdSize(getAdSize(activity))
-        adContainer.removeAllViews()
+        destroyBanner(adContainer)
 
-        val wrappedListener = object: AdListener() {
-            override fun onAdFailedToLoad(p0: LoadAdError) {
-                super.onAdFailedToLoad(p0)
-                adListener.onAdFailedToLoad(p0)
-            }
-
-            override fun onAdClosed() {
-                super.onAdClosed()
-                adListener.onAdClosed()
-            }
-
-            override fun onAdOpened() {
-                super.onAdOpened()
-                adListener.onAdOpened()
-            }
-
-            override fun onAdClicked() {
-                super.onAdClicked()
-                adListener.onAdClicked()
-            }
-
-            override fun onAdImpression() {
-                super.onAdImpression()
-                adListener.onAdImpression()
+        val unitId = adUnitId ?: TEST_AD_ID_BANNER
+        val adView = AdView(activity).apply {
+            setAdSize(getAdSize(activity))
+            this.adUnitId = unitId
+        }
+        adView.adListener = object : AdListener() {
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                trackAd(
+                    format = AdFormat.BANNER,
+                    type = AdEventType.FAILED_TO_LOAD,
+                    adUnitId = unitId,
+                    placement = placement,
+                    errorCode = error.code,
+                    errorMessage = error.message
+                )
+                adListener.onAdFailedToLoad(error)
             }
 
             override fun onAdLoaded() {
+                trackAd(
+                    format = AdFormat.BANNER,
+                    type = AdEventType.LOADED,
+                    adUnitId = unitId,
+                    placement = placement
+                )
                 adListener.onAdLoaded()
+            }
+
+            override fun onAdImpression() {
+                trackAd(
+                    format = AdFormat.BANNER,
+                    type = AdEventType.SHOWN,
+                    adUnitId = unitId,
+                    placement = placement
+                )
+                trackAd(
+                    format = AdFormat.BANNER,
+                    type = AdEventType.IMPRESSION,
+                    adUnitId = unitId,
+                    placement = placement
+                )
+                adListener.onAdImpression()
+            }
+
+            override fun onAdClicked() {
+                trackAd(
+                    format = AdFormat.BANNER,
+                    type = AdEventType.CLICKED,
+                    adUnitId = unitId,
+                    placement = placement
+                )
+                adListener.onAdClicked()
+            }
+
+            override fun onAdOpened() {
+                adListener.onAdOpened()
+            }
+
+            override fun onAdClosed() {
+                trackAd(
+                    format = AdFormat.BANNER,
+                    type = AdEventType.DISMISSED,
+                    adUnitId = unitId,
+                    placement = placement
+                )
+                adListener.onAdClosed()
             }
         }
 
-        adView.also {
-            it.adUnitId = adUnitId ?: testAdIdBanner
-            it.adListener = wrappedListener
-            adContainer.addView(adView)
-            it.loadAd(AdRequest.Builder().build())
-        }
+        adContainer.removeAllViews()
+        adContainer.addView(adView)
+        liveAds[adContainer] = adView
+        trackAd(
+            format = AdFormat.BANNER,
+            type = AdEventType.REQUESTED,
+            adUnitId = unitId,
+            placement = placement
+        )
+        adView.loadAd(AdRequest.Builder().build())
+    }
+
+    fun pauseBanner(adContainer: ViewGroup) {
+        liveAds[adContainer]?.pause()
+    }
+
+    fun resumeBanner(adContainer: ViewGroup) {
+        liveAds[adContainer]?.resume()
+    }
+
+    fun destroyBanner(adContainer: ViewGroup) {
+        val adView = liveAds.remove(adContainer) ?: return
+        (adView.parent as? ViewGroup)?.removeView(adView)
+        adView.destroy()
     }
 
     fun destroyBanner(activity: Activity) {
-        val adView = AdView(activity)
-        val parentView = adView.parent
-        if (parentView is ViewGroup) {
-            parentView.removeView(adView)
+        val containers = synchronized(liveAds) {
+            liveAds.keys.filter { container ->
+                container.context == activity || liveAds[container]?.context == activity
+            }.toList()
         }
-        adView.destroy()
+        containers.forEach(::destroyBanner)
     }
 
     private fun getAdSize(activity: Activity): AdSize {
@@ -82,9 +144,9 @@ object BannerAdManager {
             displayMetrics.widthPixels
         }
         val density = displayMetrics.density
-
         return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
-            activity, (adWidthPixels / density).toInt()
+            activity,
+            (adWidthPixels / density).toInt()
         )
     }
 }

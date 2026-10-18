@@ -5,12 +5,14 @@ configuration, preload ads, adaptive layouts, and GDPR/UMP consent handling.
 
 ## 🚀 Features
 
-- Banner, Interstitial, App Open, and Native Ads support
+- Banner, Interstitial, Rewarded video, App Open, and Native Ads support
 - Preload ads for faster loading
 - GDPR (UMP) Consent support
 - Customizable layouts
 - Easy integration
 - Kotlin-first clean architecture
+- Jetpack Compose banners and native ads, with the existing XML API left intact
+- One ad-event stream for request, load, fail, and show
 
 ## 📦 Installation
 
@@ -29,8 +31,15 @@ allprojects {
 
 ```gradle
 dependencies {
-    implementation("com.rrr:roshanads:1.0.0")
-    implementation("com.google.android.gms:play-services-ads:24.7.0")
+    implementation("com.rrr:roshanads:1.1.0")
+    implementation("com.google.android.gms:play-services-ads:25.4.0")
+
+    // Only in a Compose app. This pulls in roshanads as well.
+    implementation("com.rrr:roshanads-compose:1.1.0")
+    implementation(platform("androidx.compose:compose-bom:2025.12.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.activity:activity-compose:1.13.0")
 }
 ```
 
@@ -57,12 +66,75 @@ class MyApp : Application() {
 ConsentManager.requestConsent(
     activity = activity,
     onReady = {
-        // Consent collected
+        // Consent collected, or not required. Load ads here.
     }
 )
 ```
 
-To show consent only on first launch, store a flag in SharedPreferences.
+Pass `debugGeography` and `testDeviceHashedIds` only from debuggable builds. Release builds should leave both unset so users are not forced through the EEA debug form.
+
+## 📊 Track request, load, fail, and show
+
+Register one listener. Every banner, interstitial, native, and app-open call reports through it, including the old XML helpers. Pass `placement` when you load or show so the same unit can be told apart by screen.
+
+```kotlin
+AdTracker.addListener { event ->
+    val name = when (event.type) {
+        AdEventType.REQUESTED -> "ad_request"
+        AdEventType.LOADED -> "ad_loaded"
+        AdEventType.FAILED_TO_LOAD -> "ad_load_failed"
+        AdEventType.SHOWN -> "ad_shown"
+        AdEventType.FAILED_TO_SHOW -> "ad_show_failed"
+        AdEventType.IMPRESSION -> "ad_impression"
+        AdEventType.CLICKED -> "ad_click"
+        AdEventType.DISMISSED -> "ad_dismiss"
+        AdEventType.NO_AD_READY -> "ad_not_ready"
+        AdEventType.EARNED_REWARD -> "ad_reward_earned"
+    }
+    firebaseAnalytics.logEvent(name, bundleOf(
+        "ad_format" to event.format.name,
+        "ad_unit" to event.adUnitId,
+        "placement" to event.placement,
+        "error_code" to event.errorCode,
+        "error_message" to event.errorMessage
+    ))
+}
+```
+
+Count fill rate as `LOADED / REQUESTED` and show rate as `SHOWN / LOADED`. Keep `IMPRESSION` separate from `SHOWN`: banners emit both when AdMob records the impression, and interstitials emit `SHOWN` when the full-screen content opens.
+
+Logcat tag is `RoshanAds`. Per-call listeners such as `AdListener` and `onAdFailedToLoad` still run.
+
+## 🎛 Jetpack Compose
+
+XML `ViewGroup` calls are unchanged. Add `roshanads-compose` and host the same native XML template inside Compose:
+
+```kotlin
+val smallLayout = remember {
+    AdLayoutType(
+        inflate = { inflater, parent -> NativeAdLayoutSmallBinding.inflate(inflater, parent, false) },
+        wrap = { binding -> SmallAdWrapper(binding) }
+    )
+}
+
+Column {
+    LoadInterstitialAd(adUnitId = interstitialId, placement = "home_interstitial")
+    Button(onClick = {
+        AdController.getInstance().showInterstitialAd(
+            activity = context.findActivity(),
+            placement = "home_interstitial"
+        )
+    }) { Text("Show interstitial") }
+    NativeAd(
+        adUnitId = nativeId,
+        layoutType = smallLayout,
+        placement = "home_native"
+    )
+    BannerAd(adUnitId = bannerId, placement = "home_banner")
+}
+```
+
+`BannerAd` pauses, resumes, and destroys the underlying `AdView` with the Compose lifecycle. Native ads still render through `NativeAdView`, which is what AdMob requires.
 
 ## 📱 Banner Ad
 
@@ -86,6 +158,54 @@ AdLoader.loadBanner(
     }
 )
 ```
+
+## 🎁 Rewarded video
+
+Load after consent, then show from a button. Grant the item only in `onUserEarnedReward`. Closing the video without finishing it calls `onAdDismissed` and does not grant a reward. The next video starts loading when the current one closes.
+
+Google test unit: `ca-app-pub-3940256099942544/5224354917`
+
+### XML
+
+```kotlin
+adController.loadRewardedAd(
+    activity = this,
+    adUnitId = "ca-app-pub-3940256099942544/5224354917",
+    placement = "main_rewarded",
+    onAdLoaded = { },
+    onAdFailedToLoad = { error -> }
+)
+
+adController.showRewardedAd(
+    activity = this,
+    placement = "main_rewarded",
+    onUserEarnedReward = { reward ->
+        // reward.amount, reward.type
+    },
+    onAdDismissed = { },
+    onAdFailedToShow = { error -> },
+    noAdLoaded = { }
+)
+```
+
+### Compose
+
+```kotlin
+LoadRewardedAd(
+    adUnitId = rewardedId,
+    placement = "compose_rewarded"
+)
+
+Button(onClick = {
+    AdController.getInstance().showRewardedAd(
+        activity = context.findActivity(),
+        placement = "compose_rewarded",
+        onUserEarnedReward = { reward -> }
+    )
+}) { Text("Show rewarded video") }
+```
+
+`EARNED_REWARD` on `AdTracker` includes `rewardType` and `rewardAmount`.
 
 ## 🎬 Interstitial Ad
 
@@ -175,18 +295,38 @@ Version 1.0.0 - December 2, 2025
 - Add App open Ads support
 ```
 
-Version 1.0.1 (Latest) - December 7, 2025
+Version 1.0.1 - December 7, 2025
 
 ```
 1.0.1
 ```
-
 ## 🚀 New Features
 
 ```
 - Add Interstitial Capping Ad
 - Add Preload Interstitial Ad
 - Pre load Native Ad
+```
+
+Version 1.1.0 (Latest) - October 17, 2026
+
+```
+1.1.0
+```
+
+## 🚀 Upgrade Library
+```
+- Upgrade playServicesAds library version 24.7.0 -> 25.4.0
+- Upgrade androidx-activity library version 1.11.0 -> 1.13.0
+```
+
+## 🚀 New Features
+```
+- Jetpack Compose module (BannerAd, NativeAd, LoadInterstitialAd)
+- AdTracker events for request, loaded, failed to load, shown, and impression
+- Optional placement on every load and show call
+- UMP debug geography is no longer forced for every user
+- Rewarded video ads for XML and Compose
 ```
 
 ## 📜 License
