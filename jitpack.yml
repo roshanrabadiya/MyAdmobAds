@@ -1,0 +1,7 @@
+jdk:
+  - openjdk17
+before_install:
+  - sdkmanager "platforms;android-36"
+install:
+  - chmod +x ./gradlew
+  - ./gradlew :roshanads:publishReleasePublicationToMavenLocal :roshanads-compose:publishReleasePublicationToMavenLocal -PPUBLISH_GROUP=com.github.roshanrabadiya.MyAdmobAds --no-daemon --stacktrace

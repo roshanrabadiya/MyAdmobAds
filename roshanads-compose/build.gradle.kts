@@ -14,6 +14,10 @@ if (localPropertiesFile.exists()) {
     localProperties.load(FileInputStream(localPropertiesFile))
 }
 
+// PUBLISH_GROUP is set only by the JitPack build. GitHub Packages keeps com.rrr.
+group = (findProperty("PUBLISH_GROUP") as String?) ?: "com.rrr"
+version = providers.gradleProperty("roshanads.version").get()
+
 android {
     namespace = "com.rrr.roshanads.compose"
     compileSdk = 36
@@ -24,7 +28,9 @@ android {
     }
 
     publishing {
-        singleVariant("release") {}
+        singleVariant("release") {
+            withSourcesJar()
+        }
     }
 
     buildTypes {
@@ -53,11 +59,10 @@ android {
 
 dependencies {
     api(project(":roshanads"))
-    implementation(libs.play.services.ads)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.lifecycle.runtime.compose)
+    api(platform(libs.androidx.compose.bom))
+    api(libs.androidx.compose.ui)
+    api(libs.androidx.compose.foundation)
+    api(libs.androidx.lifecycle.runtime.compose)
 }
 
 afterEvaluate {
@@ -65,9 +70,9 @@ afterEvaluate {
         publications {
             create<MavenPublication>("release") {
                 from(components["release"])
-                groupId = "com.rrr"
+                groupId = project.group.toString()
                 artifactId = "roshanads-compose"
-                version = "1.1.0"
+                version = project.version.toString()
 
                 pom {
                     name.set("Admob Ads Compose")

@@ -16,32 +16,69 @@ configuration, preload ads, adaptive layouts, and GDPR/UMP consent handling.
 
 ## 📦 Installation
 
-### Step 1: Add Maven Repository
+Other apps should use **JitPack**. It builds release tag `1.1.1` from this GitHub repo and does not need a token. The same artifacts are also on GitHub Packages as `com.rrr`.
 
-```gradle
-allprojects {
+### JitPack (use this in other projects)
+
+`settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 ```
 
-### Step 2: Add Dependency
+`app/build.gradle.kts`:
 
-```gradle
+```kotlin
 dependencies {
-    implementation("com.rrr:roshanads:1.1.0")
+    implementation("com.github.roshanrabadiya.MyAdmobAds:roshanads:1.1.1")
     implementation("com.google.android.gms:play-services-ads:25.4.0")
 
     // Only in a Compose app. This pulls in roshanads as well.
-    implementation("com.rrr:roshanads-compose:1.1.0")
+    implementation("com.github.roshanrabadiya.MyAdmobAds:roshanads-compose:1.1.1")
     implementation(platform("androidx.compose:compose-bom:2025.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.13.0")
 }
 ```
+
+### GitHub Packages
+
+`https://maven.pkg.github.com/roshanrabadiya/MyAdmobAds`
+
+Put a GitHub username and a personal access token with `read:packages` in the app project's `gradle.properties` (do not commit the token):
+
+```properties
+gpr.user=YOUR_GITHUB_USERNAME
+gpr.token=YOUR_GITHUB_TOKEN
+```
+
+```kotlin
+maven {
+    url = uri("https://maven.pkg.github.com/roshanrabadiya/MyAdmobAds")
+    credentials {
+        username = providers.gradleProperty("gpr.user").orNull
+        password = providers.gradleProperty("gpr.token").orNull
+    }
+}
+```
+
+```kotlin
+dependencies {
+    implementation("com.rrr:roshanads:1.1.1")
+    // Compose:
+    implementation("com.rrr:roshanads-compose:1.1.1")
+}
+```
+
+Use one repository, not both, for these artifacts. A full copy-paste setup is in [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
 ## 🧩 Initialization
 
@@ -308,7 +345,22 @@ Version 1.0.1 - December 7, 2025
 - Pre load Native Ad
 ```
 
-Version 1.1.0 (Latest) - October 17, 2026
+Version 1.1.1 (Latest) - December 20, 2026
+
+```
+1.1.1
+```
+
+## 🚀 Release
+
+```
+- Published roshanads and roshanads-compose for other Android projects
+- JitPack coordinate com.github.roshanrabadiya.MyAdmobAds (no token)
+- GitHub Packages coordinate com.rrr:roshanads:1.1.1 and com.rrr:roshanads-compose:1.1.1
+- AdMob and UMP are API dependencies, so public ad types resolve in the app
+```
+
+Version 1.1.0 - October 17, 2026
 
 ```
 1.1.0
