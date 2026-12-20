@@ -59,9 +59,9 @@ android {
 
 dependencies {
     api(project(":roshanads"))
-    api(platform(libs.androidx.compose.bom))
-    api(libs.androidx.compose.ui)
-    api(libs.androidx.compose.foundation)
+    // Explicit versions so the published POM resolves in other apps without a Compose BOM.
+    api("androidx.compose.ui:ui:1.10.0")
+    api("androidx.compose.foundation:foundation:1.10.0")
     api(libs.androidx.lifecycle.runtime.compose)
 }
 
